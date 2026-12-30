@@ -1,3 +1,8 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from testfixtures import mock_datetime
+
 from apimatic_core.utilities.auth_helper import AuthHelper
 
 
@@ -27,6 +32,19 @@ class TestAuthHelper:
         actual_token_expiry_value = AuthHelper.get_token_expiry(current_utc_timestamp, 5)
         expected_token_expiry_value = current_utc_timestamp + int(5)
         assert actual_token_expiry_value == expected_token_expiry_value
+
+    @pytest.mark.parametrize('offset', [timedelta(hours=-8), timedelta(hours=5, minutes=30)])
+    def test_current_utc_timestamp_ignores_local_offset(self, mocker, offset):
+        # The same instant falls on different local dates on either side of UTC.
+        timestamp = 1704067200
+        local_time = datetime.fromtimestamp(timestamp + 0.75, timezone(offset))
+        mocker.patch('apimatic_core.utilities.auth_helper.datetime', mock_datetime(local_time, delta=0))
+
+        actual = AuthHelper.get_current_utc_timestamp()
+        assert isinstance(actual, int)
+        assert actual == timestamp
+        assert AuthHelper.is_token_expired(timestamp - 1)
+        assert not AuthHelper.is_token_expired(timestamp + 1)
 
     def test_token_is_expired(self):
         past_timestamp = AuthHelper.get_current_utc_timestamp() - 5

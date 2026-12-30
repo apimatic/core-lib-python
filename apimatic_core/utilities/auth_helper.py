@@ -1,6 +1,5 @@
 import base64
-import calendar
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class AuthHelper:
@@ -18,7 +17,7 @@ class AuthHelper:
 
     @staticmethod
     def get_current_utc_timestamp():
-        return calendar.timegm(datetime.now().utctimetuple())
+        return int(datetime.now(timezone.utc).timestamp())
 
     @staticmethod
     def is_token_expired(token_expiry, clock_skew_time=None):
