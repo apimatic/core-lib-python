@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 import pytest
 from apimatic_core.types.datetime_format import DateTimeFormat
 from apimatic_core.utilities.api_helper import ApiHelper
@@ -6,6 +6,22 @@ from apimatic_core.utilities.datetime_helper import DateTimeHelper
 
 
 class TestDateTimeHelper:
+
+    def test_rfc3339_utc_round_trip_without_fraction(self):
+        stamp = ApiHelper.RFC3339DateTime.from_datetime(datetime(2026, 12, 1, 9, 30, tzinfo=timezone.utc))
+        assert DateTimeHelper.is_rfc_3339(stamp)
+
+    @pytest.mark.parametrize('suffix, expected', [
+        ('Z', True),
+        ('-05:30', True),
+        ('.123456789+05:30', True),
+        ('.1+25:00', False),
+        ('.1-01:60', False),
+        ('.1junk', False),
+        ('.Z', False),
+    ])
+    def test_rfc3339_fraction_and_zone(self, suffix, expected):
+        assert DateTimeHelper.is_rfc_3339('2026-12-01T09:30:00' + suffix) == expected
 
     @pytest.mark.parametrize('input_dt, input_datetime_format, expected_output', [
         ('1994-11-06T08:49:37', DateTimeFormat.RFC3339_DATE_TIME, True),
