@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, date
 from apimatic_core.types.datetime_format import DateTimeFormat
 
@@ -40,9 +41,16 @@ class DateTimeHelper:
     @staticmethod
     def is_rfc_3339(datetime_value):
         try:
-            if '.' in datetime_value:
-                datetime_value = datetime_value[:datetime_value.rindex('.')]
-            datetime.strptime(datetime_value, "%Y-%m-%dT%H:%M:%S")
+            # Check fractional digits separately because strptime limits %f to six digits.
+            match = re.fullmatch(
+                r'(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?',
+                datetime_value, re.ASCII | re.IGNORECASE)
+            if not match:
+                return False
+
+            timestamp, zone = match.groups('')
+            pattern = '%Y-%m-%dT%H:%M:%S' + ('%z' if zone else '')
+            datetime.strptime(timestamp + zone.upper(), pattern)
             return True
         except (ValueError, AttributeError, TypeError):
             return False
